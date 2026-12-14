@@ -1,4 +1,4 @@
-# electron-linux-shortcut 白皮书
+# electron-linux-shortcut 白皮书（v2）
 
 ## 1. 概述
 
@@ -14,6 +14,7 @@
 4. **结果可诊断**：所有函数返回结构化结果对象，不靠抛异常表达业务失败。
 5. **零运行时依赖**：只用 Node.js 内置模块（`fs`、`path`、`child_process`、`os`）。
 6. **不碰系统目录**：只写用户目录（`~/Desktop`、`~/.local/share/applications`），不执行 `sudo`。
+7. **归属严格**：本包创建的所有 `.desktop` 文件都带 `X-Electron-Shortcut=1` 标记；删除操作只允许作用于带此标记的文件，防止误删用户手写或系统自带的快捷方式。
 
 ## 3. 包结构
 
@@ -26,7 +27,7 @@ electron-linux-shortcut/
 │   ├── desktop-entry.js  # .desktop 内容生成与 Exec 转义
 │   ├── paths.js          # 桌面目录探测、应用目录解析
 │   ├── icon.js           # 默认图标查找
-│   └── registry.js       # 文件写入、权限、数据库刷新
+│   └── registry.js       # 文件写入、权限、数据库刷新、归属校验
 └── test/
     └── *.test.js
 ```
@@ -91,19 +92,21 @@ export function listShortcuts(): Promise<string[]>;
 
 **写入后处理**：桌面目录下的文件执行 `chmod 0o755`；应用目录写入后尝试执行 `update-desktop-database ~/.local/share/applications`，命令不存在则静默跳过。
 
-**覆盖策略**：`overwrite: true` 直接覆写；`false` 且目标存在时返回 `ok: false`，`errors` 包含 `"file exists: <path>"`。
+**覆盖策略**：`overwrite: true` 直接覆写；`false` 且目标存在时返回 `ok: false`，`errors` 包含 `"file exists: <path>"`。覆写前若目标文件存在且**不含** `X-Electron-Shortcut=1` 标记，视为非本包文件，即使 `overwrite: true` 也拒绝覆写，返回 `ok: false`，`errors` 包含 `"refusing to overwrite non-owned file: <path>"`。
 
 ### 4.3 `removeShortcut`
 
-*   传 `file` 时直接删除该文件，删除前读取内容确认包含 `Type=Application`，否则拒绝删除并在 `errors` 说明。
-*   传 `name` 时，在桌面目录和 `~/.local/share/applications` 下查找 `<name>.desktop`，逐个校验后删除。
+**归属校验（核心约束）**：任何删除操作前，必须读取目标文件内容并确认包含 `X-Electron-Shortcut=1`。不含该标记的文件一律拒绝删除，记入 `errors`，不进入 `files`。这条规则对 `file` 和 `name` 两种入参方式同等生效。
+
+*   传 `file` 时：读取该文件 → 校验归属 → 通过则删除；文件不存在记入 `warnings`（幂等）；归属校验失败返回 `ok: false`，`errors` 包含 `"refusing to delete non-owned file: <path>"`。
+*   传 `name` 时：在桌面目录和 `~/.local/share/applications` 下查找 `<name>.desktop`，逐个读取校验归属，只删除通过校验的文件；全部未通过或不存在时，`ok` 为 `true` 但 `warnings` 说明情况。若找到同名文件但归属校验失败，`ok: false` 且 `errors` 说明。
 *   两者都未传时返回 `ok: false`，`errors` 包含 `"name or file is required"`。
 *   删除后若删的是应用目录文件，尝试刷新数据库。
 *   文件不存在时不计为错误，记入 `warnings`（幂等卸载）。
 
 ### 4.4 `listShortcuts`
 
-返回桌面目录和应用目录下所有由本包创建的 `.desktop` 文件路径。判定依据：文件内容包含自定义标记 `X-Electron-Shortcut=1`。该标记由 `createShortcut` 写入，用于卸载和列表时区分本包创建的文件与用户手写文件。
+返回桌面目录和应用目录下所有由本包创建的 `.desktop` 文件路径。判定依据：文件内容包含 `X-Electron-Shortcut=1`。读取失败的文件跳过，不抛异常。
 
 ## 5. `.desktop` 文件生成规范
 
@@ -130,14 +133,18 @@ X-Electron-Shortcut=1
 
 **`StartupWMClass`**：仅当 `command` 未显式传入（即使用当前应用可执行文件）时写入，值取 `name`。显式指定 `command` 时不写该字段。
 
+**归属标记**：`X-Electron-Shortcut=1` 必须始终写入，位于 `[Desktop Entry]` 段内。这是本包所有删除和列表操作的唯一归属依据，实现时不得省略或改为其他键名。
+
 ## 6. 内部模块职责
 
 | 模块 | 职责 |
 |---|---|
-| `src/desktop-entry.js` | 接收规范化后的字段，输出 `.desktop` 文本；实现 `Exec` 转义和字段校验 |
+| `src/desktop-entry.js` | 接收规范化后的字段，输出 `.desktop` 文本；实现 `Exec` 转义和字段校验；始终写入 `X-Electron-Shortcut=1` |
 | `src/paths.js` | `getDesktopDir()` 探测桌面目录；`getApplicationsDir()` 返回应用目录；`resolveCommand(cmd)` 用 `which` 解析裸命令 |
 | `src/icon.js` | `findDefaultIcon()` 按优先级查找图标；`validateIcon(path)` 校验存在性 |
-| `src/registry.js` | `writeFile(path, content, mode)`、`removeFile(path)`、`refreshDatabase()`、`listOwnedFiles()` |
+| `src/registry.js` | `writeFile(path, content, mode)`、`removeFile(path)`、`refreshDatabase()`、`isOwnedFile(path)`（读取并检查 `X-Electron-Shortcut=1`）、`listOwnedFiles()` |
+
+`isOwnedFile(path)` 是归属校验的唯一实现点，`removeShortcut`、`createShortcut` 的覆写保护、`listShortcuts` 都调用它，避免逻辑分散。
 
 `index.js` 负责编排：解析选项 → 解析命令和图标 → 生成内容 → 写文件 → 返回结果。所有内部函数同步或异步均可，对外 API 一律返回 Promise。
 
@@ -145,7 +152,7 @@ X-Electron-Shortcut=1
 
 *   **`errors` 非空时 `ok` 必须为 `false`**。`errors` 为空时 `ok` 为 `true`，即使 `warnings` 非空。
 *   **警告不阻断流程**：图标不存在、数据库刷新命令缺失、卸载时文件不存在，都只记 `warnings`。
-*   **错误阻断当前操作**：命令解析失败、目标文件已存在且 `overwrite: false`、`removeShortcut` 未传参数、待删文件不是 `Type=Application`。
+*   **错误阻断当前操作**：命令解析失败、目标文件已存在且 `overwrite: false`、`removeShortcut` 未传参数、待删文件不含 `X-Electron-Shortcut=1`、待覆写文件不含该标记。
 *   不抛出未捕获异常；内部异常捕获后转为 `errors` 条目，消息包含原始错误信息。
 
 ## 8. 测试要求
@@ -157,11 +164,14 @@ X-Electron-Shortcut=1
 3. 参数含空格和引号，验证转义结果符合规范。
 4. 裸命令 `xdg-open` 能解析为绝对路径；不存在的命令返回 `ok: false`。
 5. `overwrite: false` 且文件存在时返回失败。
-6. `target: "both"` 时两处都写入，`files` 长度为 2。
-7. `removeShortcut({ name })` 删除对应文件；文件不存在时 `ok: true` 且 `warnings` 非空。
-8. `removeShortcut` 对非 `Type=Application` 文件拒绝删除。
-9. `listShortcuts` 只返回含 `X-Electron-Shortcut=1` 的文件。
-10. 桌面目录探测：mock `xdg-user-dir` 返回自定义路径时使用该路径；命令失败时回退 `~/Desktop`。
+6. `overwrite: true` 但目标文件不含 `X-Electron-Shortcut=1` 时拒绝覆写，返回 `ok: false`。
+7. `target: "both"` 时两处都写入，`files` 长度为 2，且两个文件都含归属标记。
+8. `removeShortcut({ name })` 删除带标记的对应文件。
+9. `removeShortcut({ file })` 对不含 `X-Electron-Shortcut=1` 的文件拒绝删除，返回 `ok: false`，文件仍存在。
+10. `removeShortcut({ name })` 找到同名但不含标记的文件时拒绝删除，返回 `ok: false`。
+11. 卸载文件不存在时 `ok: true` 且 `warnings` 非空。
+12. `listShortcuts` 只返回含 `X-Electron-Shortcut=1` 的文件，忽略无标记文件。
+13. 桌面目录探测：mock `xdg-user-dir` 返回自定义路径时使用该路径；命令失败时回退 `~/Desktop`。
 
 测试用 Node.js 内置 `node:test`，不引入测试框架依赖。文件系统操作在临时目录中进行，通过注入或环境变量覆盖 `HOME` 避免污染真实用户目录。
 
@@ -169,7 +179,7 @@ X-Electron-Shortcut=1
 
 ```js
 const { app } = require("electron");
-const { createShortcut, removeShortcut } = require("electron-linux-shortcut");
+const { createShortcut, removeShortcut, listShortcuts } = require("electron-linux-shortcut");
 
 // 为当前应用创建桌面快捷方式
 await createShortcut();
@@ -187,6 +197,9 @@ await createShortcut({
   name: "MyApp (调试)",
   args: ["--inspect=9229"],
 });
+
+// 列出本包创建的快捷方式
+const files = await listShortcuts();
 
 // 卸载
 await removeShortcut({ name: "项目文档" });
@@ -208,6 +221,12 @@ await removeShortcut({ name: "项目文档" });
 
 1. 上述包结构的完整源码。
 2. `index.d.ts` 类型声明，与第 4 节一致。
-3. `README.md`，包含安装、三个 API 的用法示例、非目标说明。
+3. `README.md`，包含安装、三个 API 的用法示例、归属标记说明、非目标说明。
 4. 通过第 8 节全部用例的测试文件。
 5. `package.json` 含 `name`、`version`、`main`、`types`、`engines`、`scripts.test`，无 `dependencies`。
+
+## 12. 版本变更说明（v1 → v2）
+
+*   **删除操作的归属约束收紧**：`removeShortcut` 不再允许删除任意 `Type=Application` 文件，必须校验 `X-Electron-Shortcut=1` 标记，与 `listShortcuts` 使用同一判定逻辑（`isOwnedFile`）。
+*   **覆写保护新增**：`createShortcut` 在 `overwrite: true` 时，若目标文件存在但不含归属标记，拒绝覆写。此前仅按 `overwrite` 布尔值决定，可能覆盖用户手写的同名快捷方式。
+*   **`isOwnedFile` 统一实现点**：所有归属判断集中在 `src/registry.js`，新增测试用例 6、9、10 覆盖拒绝场景。
