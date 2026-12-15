@@ -107,12 +107,14 @@ pnpm run build      # TypeScript 编译到 dist/（生成 .js / .d.ts / source m
 pnpm run typecheck  # 类型检查（不产出文件）
 pnpm test           # 先构建，再用 node:test 跑行为测试
 pnpm run check      # 类型检查 + 构建 + 全部测试
+pnpm run coverage   # c8 覆盖率报告（终端 + coverage/lcov.info）
+pnpm run coverage:check # 覆盖率门禁（行 80% / 分支 60% / 函数 90%）
 pnpm pack --dry-run # 检查实际发布内容（仅含 dist/）
 ```
 
 源码位于 `src/*.ts`，对外入口为 `src/index.ts`；`exports` 指向 `dist/index.js` 与 `dist/index.d.ts`。本仓库使用 pnpm（版本由 `package.json` 的 `packageManager` 固定，可通过 Corepack 启用）。测试使用 Node.js 内置 `node:test`，TypeScript 与 `@types/node` 仅作为 `devDependencies`，**运行时依然零依赖**。
 
-CI 会在 Node.js 18 / 20 / 22 / 24 上执行上述检查。运行时最低支持 Node.js 16（构建工具链要求更高版本）；本地可用 `pnpm run compat` 执行运行时冒烟检查。
+CI 会在 Node.js 18 / 20 / 22 / 24 上执行上述检查，包括覆盖率门禁。覆盖率由 `c8` 生成并映射回 `src/*.ts`（c8 固定在 10.x 以兼容 Node 18，仅作 `devDependencies`，运行时依然零依赖）。运行时最低支持 Node.js 16（构建工具链要求更高版本）；本地可用 `pnpm run compat` 执行运行时冒烟检查。
 
 ## 发布
 

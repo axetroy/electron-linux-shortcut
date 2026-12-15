@@ -108,12 +108,14 @@ pnpm run build       # compile TypeScript into dist/ (.js / .d.ts / source maps)
 pnpm run typecheck   # type-check without emitting files
 pnpm test            # build, then run behavior tests with node:test
 pnpm run check       # type-check + build + all tests
+pnpm run coverage    # c8 coverage report (terminal + coverage/lcov.info)
+pnpm run coverage:check # coverage gate (lines 80% / branches 60% / functions 90%)
 pnpm pack --dry-run  # inspect the actual publish contents (dist/ only)
 ```
 
 The source lives in `src/*.ts` with `src/index.ts` as the public entry point; `exports` points to `dist/index.js` and `dist/index.d.ts`. This repository uses pnpm (version pinned by `packageManager` in `package.json`, optionally via Corepack). Tests use Node.js's built-in `node:test`; TypeScript and `@types/node` are `devDependencies` only, so the **runtime remains dependency-free**.
 
-CI runs the checks on Node.js 18 / 20 / 22 / 24. The minimum supported runtime is Node.js 16 (the build toolchain requires a newer version); run `pnpm run compat` locally for a runtime smoke check.
+CI runs the checks on Node.js 18 / 20 / 22 / 24, including the coverage gate. Coverage is produced by `c8` and mapped back to `src/*.ts` (c8 is pinned to 10.x for Node 18 compatibility; it is a `devDependency` only, so the runtime stays dependency-free). The minimum supported runtime is Node.js 16 (the build toolchain requires a newer version); run `pnpm run compat` locally for a runtime smoke check.
 
 ## Releasing
 
