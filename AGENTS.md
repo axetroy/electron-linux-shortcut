@@ -8,6 +8,8 @@
 - **运行时**：Node.js >= 16，零运行时依赖（只有 `devDependencies`）。
 - **源码**：TypeScript ESM，位于 `src/*.ts`；发布产物是编译后的 `dist/`，含 `.d.ts` 与 source map。
 - **包管理**：pnpm，版本由 `package.json` 的 `packageManager` 固定。pnpm 12 本身要求 Node >= 18，所以开发/CI 用 18+，运行时兼容性由独立的 Node 16 任务保证。
+- **发布工具**：`@changesets/cli` v3 要求 Node >= 22.11；发布工作流使用 Node 24。
+- **依赖更新**：不使用 Dependabot，依赖与 GitHub Actions 版本由维护者手工升级。
 
 ## 强制流程：变更集（Changeset）
 

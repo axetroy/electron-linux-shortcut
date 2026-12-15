@@ -19,7 +19,7 @@ jobs:
     outputs:
       has_changesets: ${{ steps.check.outputs.has_changesets }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Detect pending changesets
         id: check
@@ -39,22 +39,22 @@ jobs:
       contents: write # commit the version bump
       pull-requests: write # create/update the version PR
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
       - run: pnpm install --frozen-lockfile
 
-      # CLI v2 requires action v1; pinned to v1.9.0's commit for reproducibility.
-      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
+      # CLI v3 requires action v2; pinned to v2.1.2's commit for reproducibility.
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          version: pnpm run version-packages
-          commit: "chore(release): version packages"
-          title: "chore(release): version packages"
-          commitMode: github-api
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          version-script: pnpm run version-packages
+          commit-message: "chore(release): version packages"
+          pr-title: "chore(release): version packages"
 
   publish:
     name: Publish to npm
@@ -65,12 +65,12 @@ jobs:
       contents: write # create the GitHub release / tag
       id-token: write # npm Trusted Publishing (OIDC) + provenance
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -81,9 +81,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
 
-      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          publish: pnpm run release
-          commitMode: github-api
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          publish-script: pnpm run release
         env:
           NPM_CONFIG_PROVENANCE: "true"
