@@ -50,7 +50,7 @@
   },
   "homepage": "https://github.com/axetroy/electron-linux-shortcut#readme",
   "devDependencies": {
-    "@changesets/cli": "^2.27.0",
+    "@changesets/cli": "^3.2.0",
     "@types/node": "^18.0.0",
     "typescript": "^5.0.0"
   }
