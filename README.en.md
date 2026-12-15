@@ -109,7 +109,7 @@ pnpm run typecheck   # type-check without emitting files
 pnpm test            # build, then run behavior tests with node:test
 pnpm run check       # type-check + build + all tests
 pnpm run coverage    # c8 coverage report (terminal + coverage/lcov.info)
-pnpm run coverage:check # coverage gate (lines 80% / branches 60% / functions 90%)
+pnpm run coverage:check # coverage gate (lines 80% / branches 70% / functions 90%)
 pnpm pack --dry-run  # inspect the actual publish contents (dist/ only)
 ```
 

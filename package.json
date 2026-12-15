@@ -23,7 +23,7 @@
     "test": "pnpm run build && node --test test/*.test.js",
     "check": "pnpm run build && pnpm run typecheck && pnpm test",
     "coverage": "pnpm run build && c8 --reporter=text --reporter=lcov --exclude='test/**' node --test test/*.test.js",
-    "coverage:check": "pnpm run coverage && c8 check-coverage --lines 80 --branches 60 --functions 90",
+    "coverage:check": "pnpm run coverage && c8 check-coverage --lines 80 --branches 70 --functions 90",
     "compat": "pnpm run build && node test/compat.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version",

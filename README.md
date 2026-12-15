@@ -108,7 +108,7 @@ pnpm run typecheck  # 类型检查（不产出文件）
 pnpm test           # 先构建，再用 node:test 跑行为测试
 pnpm run check      # 类型检查 + 构建 + 全部测试
 pnpm run coverage   # c8 覆盖率报告（终端 + coverage/lcov.info）
-pnpm run coverage:check # 覆盖率门禁（行 80% / 分支 60% / 函数 90%）
+pnpm run coverage:check # 覆盖率门禁（行 80% / 分支 70% / 函数 90%）
 pnpm pack --dry-run # 检查实际发布内容（仅含 dist/）
 ```
 

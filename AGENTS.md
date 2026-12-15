@@ -54,7 +54,7 @@ pnpm run typecheck        # 只检查类型，不产出
 pnpm test                 # 先构建，再跑 node:test
 pnpm run check            # 构建 + 类型检查 + 全部测试
 pnpm run coverage         # c8 覆盖率报告（文本 + coverage/lcov.info）
-pnpm run coverage:check   # 覆盖率门禁：行 80% / 分支 60% / 函数 90%
+pnpm run coverage:check   # 覆盖率门禁：行 80% / 分支 70% / 函数 90%
 pnpm run compat           # 最低运行时（Node 16）冒烟检查
 pnpm changeset            # 新增变更记录（见上节）
 pnpm changeset status     # 预览待发布内容

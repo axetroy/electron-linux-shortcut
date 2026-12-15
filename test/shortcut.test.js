@@ -7,6 +7,10 @@ import Module from "node:module";
 import childProcess from "node:child_process";
 
 import { createShortcut, removeShortcut, listShortcuts } from "../dist/index.js";
+import { sanitizeName, formatExecArg, buildExec } from "../dist/desktop-entry.js";
+import { getAppPath } from "../dist/electron.js";
+import { isOwnedFile } from "../dist/registry.js";
+import { resolveCommand } from "../dist/paths.js";
 
 const OWNED_CONTENT =
   "[Desktop Entry]\nType=Application\nName=Existing\nExec=/bin/true\nX-Electron-Shortcut=1\n";
@@ -541,5 +545,80 @@ test("removeShortcut by name handles desktop and applications dirs being the sam
   assert.ok(
     !result.warnings.some((warning) => warning.includes("file not found")),
     JSON.stringify(result.warnings)
+  );
+});
+
+test("sanitizeName throws on whitespace-only name", () => {
+  assert.throws(
+    () => sanitizeName("\n  \n"),
+    /name must be a non-empty string without newlines/
+  );
+});
+
+test("formatExecArg returns empty quotes for empty argument", async () => {
+  const result = await createShortcut({
+    name: "EmptyArg",
+    command: "/bin/true",
+    args: [""],
+  });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  const content = readContent(result.files[0]);
+  assert.match(content, /^Exec=\/bin\/true ""\n/m);
+});
+
+test("buildExec throws on empty command", () => {
+  assert.throws(() => buildExec("", []), /command must be a non-empty string/);
+});
+
+test("formatExecArg returns empty quotes for null", () => {
+  assert.equal(formatExecArg(null), '""');
+});
+
+test("buildExec treats non-array args as empty", () => {
+  assert.equal(buildExec("/bin/true", null), "/bin/true");
+});
+
+test("getAppPath returns null without Electron", async () => {
+  // 不 mock Electron，require("electron") 应该抛异常并被 catch
+  const result = await createShortcut({ name: "NoElectron" });
+  assert.equal(result.ok, false);
+  assert.ok(
+    result.errors.some((error) => error.includes("command is required")),
+    JSON.stringify(result.errors)
+  );
+});
+
+test("isOwnedFile returns false for nonexistent file", () => {
+  assert.equal(isOwnedFile(path.join(tmpDir, "does-not-exist.desktop")), false);
+});
+
+test("resolveCommand returns null for empty string", async () => {
+  assert.equal(await resolveCommand(""), null);
+});
+
+test("removeShortcut rejects non-object options", async () => {
+  const nullResult = await removeShortcut(null);
+  assert.equal(nullResult.ok, false);
+  assert.ok(
+    nullResult.errors.some((e) => e === "name or file is required"),
+    JSON.stringify(nullResult.errors)
+  );
+
+  const stringResult = await removeShortcut("not an object");
+  assert.equal(stringResult.ok, false);
+  assert.ok(
+    stringResult.errors.some((e) => e === "name or file is required"),
+    JSON.stringify(stringResult.errors)
+  );
+});
+
+test("sanitizeName is applied to removeShortcut name", async () => {
+  const result = await removeShortcut({ name: "\n  \n" });
+  assert.equal(result.ok, false);
+  assert.ok(
+    result.errors.some((error) =>
+      error.includes("name must be a non-empty string without newlines")
+    ),
+    JSON.stringify(result.errors)
   );
 });
