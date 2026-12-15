@@ -7,7 +7,7 @@
 - **用途**：为 Electron 应用在 Linux 上创建/卸载 `.desktop` 桌面快捷方式。
 - **运行时**：Node.js >= 16，零运行时依赖（只有 `devDependencies`）。
 - **源码**：TypeScript ESM，位于 `src/*.ts`；发布产物是编译后的 `dist/`，含 `.d.ts` 与 source map。
-- **包管理**：pnpm，版本由 `package.json` 的 `packageManager` 固定。pnpm 12 本身要求 Node >= 18，所以开发/CI 用 18+，运行时兼容性由独立的 Node 16 任务保证。
+- **包管理**：pnpm，版本由 `package.json` 的 `packageManager` 固定。pnpm 12 与 TypeScript 7 要求更高的 Node 版本，所以开发/CI 用 18+；运行时最低支持 Node 16，由本地 `pnpm run compat` 验证，CI 不再覆盖 Node 16。
 - **发布工具**：`@changesets/cli` v3 要求 Node >= 22.11；发布工作流使用 Node 24。
 - **依赖更新**：不使用 Dependabot，依赖与 GitHub Actions 版本由维护者手工升级。
 
@@ -60,7 +60,7 @@ pnpm run version-packages # 消费 changeset，升版本并更新 CHANGELOG
 pnpm pack --dry-run       # 检查发布内容
 ```
 
-CI：Node 18 / 20 / 22 / 24 跑构建、类型检查、测试与打包检查；另有独立 Node 16 job 用 npm 安装（pnpm 12 在 Node 16 上无法运行）并执行 `test/compat.mjs`。
+CI：Node 18 / 20 / 22 / 24 跑构建、类型检查、测试与打包检查；Node 16 不在 CI 覆盖范围内，只在本地用 `pnpm run compat`（`test/compat.mjs`）做运行时冒烟验证。
 
 ## 编码约定
 

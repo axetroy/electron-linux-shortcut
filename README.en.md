@@ -113,7 +113,7 @@ pnpm pack --dry-run  # inspect the actual publish contents (dist/ only)
 
 The source lives in `src/*.ts` with `src/index.ts` as the public entry point; `exports` points to `dist/index.js` and `dist/index.d.ts`. This repository uses pnpm (version pinned by `packageManager` in `package.json`, optionally via Corepack). Tests use Node.js's built-in `node:test`; TypeScript and `@types/node` are `devDependencies` only, so the **runtime remains dependency-free**.
 
-CI runs the checks on Node.js 18 / 20 / 22 / 24. The minimum supported runtime, Node.js 16, is verified by a separate job (pnpm 12 requires Node >= 18, so that job uses npm and runs `node test/compat.mjs` directly). Locally you can run the same smoke check with `pnpm run compat`.
+CI runs the checks on Node.js 18 / 20 / 22 / 24. The minimum supported runtime is Node.js 16 (the build toolchain requires a newer version); run `pnpm run compat` locally for a runtime smoke check.
 
 ## Releasing
 

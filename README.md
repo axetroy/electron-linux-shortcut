@@ -112,7 +112,7 @@ pnpm pack --dry-run # 检查实际发布内容（仅含 dist/）
 
 源码位于 `src/*.ts`，对外入口为 `src/index.ts`；`exports` 指向 `dist/index.js` 与 `dist/index.d.ts`。本仓库使用 pnpm（版本由 `package.json` 的 `packageManager` 固定，可通过 Corepack 启用）。测试使用 Node.js 内置 `node:test`，TypeScript 与 `@types/node` 仅作为 `devDependencies`，**运行时依然零依赖**。
 
-CI 会在 Node.js 18 / 20 / 22 / 24 上执行上述检查；最低运行时 Node.js 16 由独立任务验证（pnpm 12 要求 Node >= 18，故该任务改用 npm 安装并直接运行 `node test/compat.mjs`）。本地可用 `pnpm run compat` 执行同一冒烟检查。
+CI 会在 Node.js 18 / 20 / 22 / 24 上执行上述检查。运行时最低支持 Node.js 16（构建工具链要求更高版本）；本地可用 `pnpm run compat` 执行运行时冒烟检查。
 
 ## 发布
 

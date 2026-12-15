@@ -12,4 +12,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING**: 源码迁移到 TypeScript，发布产物改为 ESM-only；`require()` 不再可用，请使用 `import`。
 - 构建产物统一放到 `dist/`，类型声明由 `tsc` 自动生成。
 - 发布流程迁移到 Changesets + GitHub Actions（npm Trusted Publishing / OIDC）。
-- 最低运行时版本从 Node.js 18 降到 16（CI 增加独立的 Node 16 冒烟检查）。
+- 最低运行时版本从 Node.js 18 降到 16（运行时兼容，构建工具链要求更高）。
