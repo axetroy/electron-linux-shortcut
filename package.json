@@ -1,6 +1,6 @@
 {
   "name": "electron-linux-shortcut",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Create and remove Linux desktop shortcuts (.desktop files) from Electron apps, with zero runtime dependencies.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
