@@ -1,0 +1,57 @@
+{
+  "name": "electron-linux-shortcut",
+  "version": "1.0.0",
+  "description": "Create and remove Linux desktop shortcuts (.desktop files) from Electron apps, with zero runtime dependencies.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=16"
+  },
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "pnpm run build && node --test test/*.test.js",
+    "check": "pnpm run build && pnpm run typecheck && pnpm test",
+    "compat": "pnpm run build && node test/compat.mjs",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm run build && changeset publish",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "pnpm run check"
+  },
+  "files": [
+    "dist/",
+    "README.en.md"
+  ],
+  "keywords": [
+    "electron",
+    "linux",
+    "shortcut",
+    "desktop-entry",
+    "xdg"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/axetroy/electron-linux-shortcut.git"
+  },
+  "bugs": {
+    "url": "https://github.com/axetroy/electron-linux-shortcut/issues"
+  },
+  "homepage": "https://github.com/axetroy/electron-linux-shortcut#readme",
+  "devDependencies": {
+    "@changesets/cli": "^2.27.0",
+    "@types/node": "^18.0.0",
+    "typescript": "^5.0.0"
+  }
+}
